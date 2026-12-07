@@ -93,6 +93,8 @@ Open [http://localhost:3000](http://localhost:3000) to view the application.
 - **Patient**: `patient@example.com` / `patient027`
 - **Doctor**: `doctor@example.com` / `doctor027`
 - **Admin**: `admin@example.com` / `admin027`
+- **Test Patient**: `testuserP@example.com` / `0808`
+- **Test Doctor**: `testuserD@example.com` / `0808`
 
 ## ⚙️ Tech Stack
 

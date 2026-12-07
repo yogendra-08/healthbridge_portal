@@ -52,6 +52,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const initializeAuth = async () => {
       try {
         console.log('🔧 Initializing auth...');
+        const demoUserJson = localStorage.getItem('healthbridge-demo-user');
+        if (demoUserJson) {
+          try {
+            const demoUser = JSON.parse(demoUserJson);
+            if (demoUser?.email && demoUser?.id && demoUser?.user_metadata?.role) {
+              setSession({ user: demoUser, demo: true });
+              setUser(demoUser);
+              setUserRole(demoUser.user_metadata.role);
+              localStorage.setItem('userRole', demoUser.user_metadata.role);
+              localStorage.setItem('userEmail', demoUser.email);
+              setLoading(false);
+              return;
+            }
+          } catch (error) {
+            console.error('Error reading demo auth session:', error);
+            localStorage.removeItem('healthbridge-demo-user');
+          }
+        }
+
         // Get initial session
         const { data: { session: initialSession }, error } = await supabase.auth.getSession();
         
@@ -110,6 +129,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.log('🔄 Auth state changed:', event, session?.user?.email || 'No user');
         
         try {
+          if (!session?.user) {
+            const demoUserJson = localStorage.getItem('healthbridge-demo-user');
+            if (demoUserJson) {
+              try {
+                const demoUser = JSON.parse(demoUserJson);
+                if (demoUser?.email && demoUser?.id && demoUser?.user_metadata?.role) {
+                  setSession({ user: demoUser, demo: true });
+                  setUser(demoUser);
+                  setUserRole(demoUser.user_metadata.role);
+                  setLoading(false);
+                  return;
+                }
+              } catch (error) {
+                console.error('Error reading demo auth session:', error);
+                localStorage.removeItem('healthbridge-demo-user');
+              }
+            }
+          }
+
           setSession(session);
           setUser(session?.user ?? null);
 
@@ -147,6 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setPatientProfile(null);
             localStorage.removeItem('userRole');
             localStorage.removeItem('userEmail');
+            localStorage.removeItem('healthbridge-demo-user');
           }
         } catch (error) {
           console.error('Error in auth state change handler:', error);
@@ -177,6 +216,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Clear localStorage
       localStorage.removeItem('userRole');
       localStorage.removeItem('userEmail');
+      localStorage.removeItem('healthbridge-demo-user');
       
       // Sign out from Supabase
       const { error } = await supabase.auth.signOut();
@@ -196,6 +236,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setPatientProfile(null);
       localStorage.removeItem('userRole');
       localStorage.removeItem('userEmail');
+      localStorage.removeItem('healthbridge-demo-user');
       throw error;
     }
   };
@@ -203,6 +244,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Refresh user (e.g., after profile update)
   const refreshUser = async () => {
     try {
+      const demoUserJson = localStorage.getItem('healthbridge-demo-user');
+      if (demoUserJson) {
+        setUser(JSON.parse(demoUserJson));
+        return;
+      }
+
       const { data, error } = await supabase.auth.getUser();
       if (error) {
         console.error('Error refreshing user:', error);

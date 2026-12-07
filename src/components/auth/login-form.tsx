@@ -19,6 +19,19 @@ import { useTranslations } from 'next-intl';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/lib/auth-provider';
 
+const demoAccounts = {
+  'testuserP@example.com': {
+    password: '0808',
+    role: 'patient',
+    fullName: 'Test Patient',
+  },
+  'testuserD@example.com': {
+    password: '0808',
+    role: 'doctor',
+    fullName: 'Test Doctor',
+  },
+} as const;
+
 const loginSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email.' }),
   password: z.string().min(1, { message: 'Password is required.' }),
@@ -50,6 +63,42 @@ export function LoginForm() {
     const { email, password, role } = data;
     
     try {
+      const normalizedEmail = email.trim().toLowerCase();
+      const demoAccount = demoAccounts[normalizedEmail as keyof typeof demoAccounts];
+
+      if (demoAccount && demoAccount.password === password) {
+        if (demoAccount.role !== role) {
+          toast({
+            variant: 'destructive',
+            title: tToast('invalidCredentialsTitle'),
+            description: t('roleLabel') + ' does not match for this account.',
+          });
+          return;
+        }
+
+        const demoUser = {
+          id: normalizedEmail === 'testuserp@example.com' ? 'test-patient' : 'test-doctor',
+          email: normalizedEmail,
+          user_metadata: {
+            fullName: demoAccount.fullName,
+            role: demoAccount.role,
+          },
+        };
+
+        localStorage.setItem('healthbridge-demo-user', JSON.stringify(demoUser));
+        localStorage.setItem('userRole', demoAccount.role);
+        localStorage.setItem('userEmail', normalizedEmail);
+        setUserRole(demoAccount.role);
+
+        toast({
+          title: tToast('loginSuccessTitle'),
+          description: tToast('loginSuccessDescription'),
+        });
+
+        window.location.assign(`/${demoAccount.role}/dashboard`);
+        return;
+      }
+
       const { data: signInData, error } = await supabase.auth.signInWithPassword({ email, password });
       
       if (error) {
